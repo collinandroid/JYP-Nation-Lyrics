@@ -86,7 +86,7 @@ export function SubmitSongView({
           Submit a New Song
         </h1>
         <p className="mt-3 text-sm text-zinc-400">
-          Sign in with Google to submit Stray Kids, 3RACHA, TWICE, MISAMO, ITZY, or NMIXX tracks, transcripts, and color-coded line distributions. Approved submissions earn +250 XP.
+          Sign in with Google or email to submit Stray Kids, 3RACHA, TWICE, MISAMO, ITZY, or NMIXX tracks, transcripts, and color-coded line distributions. Approved submissions earn +250 XP.
         </p>
         <button
           onClick={onSignIn}
