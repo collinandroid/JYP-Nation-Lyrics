@@ -1,0 +1,6 @@
+{
+  "name": "SKZ Lyric Archive",
+  "description": "Multi-artist color-coded K-Pop lyrics archive featuring Stray Kids, 3RACHA, TWICE, ITZY, and NMIXX (2015–2026) with 160+ translations, official member color coding, and community moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

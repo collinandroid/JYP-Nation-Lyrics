@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted marker document granting admin privileges to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "ModeratorRecord": {
+      "title": "Moderator Record",
+      "description": "Trusted marker document granting moderator privileges to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "Public User Profile",
+      "description": "Public transcriber profile and XP stats for the weekly leaderboard. Contains NO PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["user", "moderator", "admin"] },
+        "xp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "weekKey": { "type": "string", "minLength": 7, "maxLength": 10, "pattern": "^[0-9]{4}-W[0-9]{2}$" },
+        "approvedEdits": { "type": "integer" },
+        "songsSubmitted": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "xp", "weeklyXp", "weekKey", "approvedEdits", "songsSubmitted", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "Private User Info",
+      "description": "Strictly isolated PII document containing the user's email address.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "SongOverride": {
+      "title": "Song Override & Metadata",
+      "description": "Live collaborative song data, view counts, lock/complete flags, credits, and custom fan-submitted tracks.",
+      "type": "object",
+      "properties": {
+        "songId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleKr": { "type": "string", "maxLength": 140 },
+        "albumId": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "albumIds": { "type": "array" },
+        "albumTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "releaseDate": { "type": "string", "maxLength": 40 },
+        "unit": { "type": "string", "maxLength": 100 },
+        "isCustom": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "viewCount": { "type": "integer" },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "spotifyUrl": { "type": "string", "maxLength": 300 },
+        "credits": { "type": "object" },
+        "sections": { "type": "array" },
+        "submittedByUid": { "type": "string", "maxLength": 128 },
+        "submittedByName": { "type": "string", "maxLength": 60 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["songId", "titleEn", "albumId", "albumTitle", "locked", "completed", "viewCount", "updatedAt"]
+    },
+    "SiteConfig": {
+      "title": "Site Config",
+      "description": "Global editable site branding, hero text, announcement banner, featured song, and footer copy controlled by admins.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "heroKicker": { "type": "string", "maxLength": 120 },
+        "heroTitle": { "type": "string", "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "maxLength": 400 },
+        "announcement": { "type": "string", "maxLength": 240 },
+        "featuredSongId": { "type": "string", "maxLength": 128 },
+        "footerText": { "type": "string", "maxLength": 280 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "updatedAt"]
+    },
+    "EditProposal": {
+      "title": "Edit Proposal",
+      "description": "Pending, approved, or rejected moderation queue entry for new songs or lyric/line-distribution edits.",
+      "type": "object",
+      "properties": {
+        "proposalId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["lyric_edit", "new_song", "credit_edit"] },
+        "songId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "songTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "songTitleKr": { "type": "string", "maxLength": 140 },
+        "albumId": { "type": "string", "maxLength": 100 },
+        "albumIds": { "type": "array" },
+        "albumTitle": { "type": "string", "maxLength": 140 },
+        "releaseDate": { "type": "string", "maxLength": 40 },
+        "unit": { "type": "string", "maxLength": 100 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "proposedSections": { "type": "array" },
+        "proposedCredits": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "reviewerUid": { "type": "string", "maxLength": 128 },
+        "reviewerName": { "type": "string", "maxLength": 60 },
+        "reviewNote": { "type": "string", "maxLength": 400 },
+        "xpAwarded": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["proposalId", "type", "songId", "songTitle", "summary", "status", "authorUid", "authorName", "xpAwarded", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role records keyed by Firebase Auth UID."
+    },
+    "/moderators/{userId}": {
+      "schema": { "$ref": "#/entities/ModeratorRecord" },
+      "description": "Trusted moderator role records keyed by Firebase Auth UID."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public transcriber profiles and weekly XP leaderboard stats (zero PII)."
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Isolated PII storage containing user email addresses."
+    },
+    "/site_config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Global site branding, hero text, announcement banner, and footer copy editable by admins."
+    },
+    "/song_overrides/{songId}": {
+      "schema": { "$ref": "#/entities/SongOverride" },
+      "description": "Collaborative lyrics overrides, credits, view counts, lock/complete flags, and approved custom songs."
+    },
+    "/edit_proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/EditProposal" },
+      "description": "Moderation queue for fan-submitted songs, lyric/line-distribution edits, and extra credits."
+    }
+  }
+}

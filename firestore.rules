@@ -1,0 +1,320 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'collin.hc.mak@gmail.com';
+    }
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isModerator() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
+    }
+    function isModOrAdmin() {
+      return isAdmin() || isModerator();
+    }
+    function isValidOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+    function isValidBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+    function isValidWeekKey(val) {
+      return val is string && val.size() >= 7 && val.size() <= 10 && val.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+    function isValidRoleRecord(data, docId) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == docId &&
+        isValidBoundedString(data.grantedBy, 1, 128) &&
+        data.createdAt == request.time;
+    }
+    function isValidUserProfile(data, docId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'xp', 'weeklyXp', 'weekKey', 'approvedEdits', 'songsSubmitted', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'role', 'xp', 'weeklyXp', 'weekKey', 'approvedEdits', 'songsSubmitted', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == docId &&
+        isValidBoundedString(data.displayName, 1, 60) &&
+        (!('photoURL' in data) || isValidOptionalString(data.photoURL, 500)) &&
+        data.role in ['user', 'moderator', 'admin'] &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 1000000 &&
+        isValidWeekKey(data.weekKey) &&
+        data.approvedEdits is int && data.approvedEdits >= 0 && data.approvedEdits <= 100000 &&
+        data.songsSubmitted is int && data.songsSubmitted >= 0 && data.songsSubmitted <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+    function isValidUserPrivate(data, docId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == docId &&
+        isValidOptionalString(data.email, 200) &&
+        data.updatedAt == request.time;
+    }
+    function isValidCreditsMap(credits) {
+      return credits is map &&
+        credits.keys().hasOnly(['writers', 'producers', 'lyricists', 'composers', 'arrangers']) &&
+        (!('writers' in credits) || (credits.writers is list && credits.writers.size() <= 40)) &&
+        (!('producers' in credits) || (credits.producers is list && credits.producers.size() <= 40)) &&
+        (!('lyricists' in credits) || (credits.lyricists is list && credits.lyricists.size() <= 40)) &&
+        (!('composers' in credits) || (credits.composers is list && credits.composers.size() <= 40)) &&
+        (!('arrangers' in credits) || (credits.arrangers is list && credits.arrangers.size() <= 40));
+    }
+    function isValidSongOverride(data, docId) {
+      return data.keys().hasAll(['songId', 'titleEn', 'albumId', 'albumTitle', 'locked', 'completed', 'viewCount', 'updatedAt']) &&
+        data.keys().hasOnly(['songId', 'titleEn', 'titleKr', 'albumId', 'albumIds', 'albumTitle', 'trackNumber', 'releaseDate', 'year', 'unit', 'isCustom', 'hidden', 'locked', 'completed', 'viewCount', 'coverUrl', 'spotifyUrl', 'credits', 'sections', 'submittedByUid', 'submittedByName', 'updatedByUid', 'updatedAt']) &&
+        isValidId(data.songId) &&
+        data.songId == docId &&
+        isValidBoundedString(data.titleEn, 1, 140) &&
+        (!('titleKr' in data) || isValidOptionalString(data.titleKr, 140)) &&
+        isValidBoundedString(data.albumId, 1, 100) &&
+        (!('albumIds' in data) || (data.albumIds is list && data.albumIds.size() <= 15)) &&
+        isValidBoundedString(data.albumTitle, 1, 140) &&
+        (!('trackNumber' in data) || (data.trackNumber is int && data.trackNumber >= 0 && data.trackNumber <= 999)) &&
+        (!('releaseDate' in data) || isValidOptionalString(data.releaseDate, 40)) &&
+        (!('year' in data) || (data.year is int && data.year >= 2010 && data.year <= 2100)) &&
+        (!('unit' in data) || isValidOptionalString(data.unit, 100)) &&
+        (!('isCustom' in data) || data.isCustom is bool) &&
+        (!('hidden' in data) || data.hidden is bool) &&
+        data.locked is bool &&
+        data.completed is bool &&
+        data.viewCount is int && data.viewCount >= 0 && data.viewCount <= 1000000000 &&
+        (!('coverUrl' in data) || isValidOptionalString(data.coverUrl, 500)) &&
+        (!('spotifyUrl' in data) || isValidOptionalString(data.spotifyUrl, 300)) &&
+        (!('credits' in data) || isValidCreditsMap(data.credits)) &&
+        (!('sections' in data) || (data.sections is list && data.sections.size() <= 30)) &&
+        (!('submittedByUid' in data) || isValidOptionalString(data.submittedByUid, 128)) &&
+        (!('submittedByName' in data) || isValidOptionalString(data.submittedByName, 60)) &&
+        (!('updatedByUid' in data) || isValidOptionalString(data.updatedByUid, 128)) &&
+        data.updatedAt is timestamp;
+    }
+    function isValidEditProposal(data, docId) {
+      return data.keys().hasAll(['proposalId', 'type', 'songId', 'songTitle', 'summary', 'status', 'authorUid', 'authorName', 'xpAwarded', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['proposalId', 'type', 'songId', 'songTitle', 'songTitleKr', 'albumId', 'albumIds', 'albumTitle', 'releaseDate', 'unit', 'summary', 'proposedSections', 'proposedCredits', 'status', 'authorUid', 'authorName', 'reviewerUid', 'reviewerName', 'reviewNote', 'xpAwarded', 'createdAt', 'updatedAt']) &&
+        isValidId(data.proposalId) &&
+        data.proposalId == docId &&
+        data.type in ['lyric_edit', 'new_song', 'credit_edit'] &&
+        isValidId(data.songId) &&
+        isValidBoundedString(data.songTitle, 1, 160) &&
+        (!('songTitleKr' in data) || isValidOptionalString(data.songTitleKr, 140)) &&
+        (!('albumId' in data) || isValidOptionalString(data.albumId, 100)) &&
+        (!('albumIds' in data) || (data.albumIds is list && data.albumIds.size() <= 15)) &&
+        (!('albumTitle' in data) || isValidOptionalString(data.albumTitle, 140)) &&
+        (!('releaseDate' in data) || isValidOptionalString(data.releaseDate, 40)) &&
+        (!('unit' in data) || isValidOptionalString(data.unit, 100)) &&
+        isValidBoundedString(data.summary, 1, 400) &&
+        (!('proposedSections' in data) || (data.proposedSections is list && data.proposedSections.size() <= 30)) &&
+        (!('proposedCredits' in data) || isValidCreditsMap(data.proposedCredits)) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        isValidId(data.authorUid) &&
+        isValidBoundedString(data.authorName, 1, 60) &&
+        (!('reviewerUid' in data) || isValidOptionalString(data.reviewerUid, 128)) &&
+        (!('reviewerName' in data) || isValidOptionalString(data.reviewerName, 60)) &&
+        (!('reviewNote' in data) || isValidOptionalString(data.reviewNote, 400)) &&
+        data.xpAwarded is int && data.xpAwarded >= 0 && data.xpAwarded <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Health check probe ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Trusted Admin Role Markers ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isValidRoleRecord(incoming(), userId) &&
+        (isAdmin() || (isBootstrappedAdmin() && request.auth.uid == userId));
+      allow update: if isValidId(userId) && isAdmin() && isValidRoleRecord(incoming(), userId);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Trusted Moderator Role Markers ---
+    match /moderators/{userId} {
+      allow get: if isValidId(userId) && (isModOrAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidRoleRecord(incoming(), userId);
+      allow update: if isValidId(userId) && isAdmin() && isValidRoleRecord(incoming(), userId);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Public Leaderboard Profiles (Zero PII) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if isAdmin() || request.query.limit <= 100;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (userId == request.auth.uid &&
+            incoming().xp == 0 &&
+            incoming().weeklyXp == 0 &&
+            incoming().approvedEdits == 0 &&
+            incoming().songsSubmitted == 0 &&
+            incoming().role == 'user'
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        (!('createdAt' in existing()) ? incoming().createdAt == request.time : incoming().createdAt == existing().createdAt) &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Admin has full control over roles, XP, levels, weekly XP, names, and stats
+          isAdmin() ||
+          // Tier 2: Moderator can adjust levels/XP and stats for non-admin users (never roles or admin accounts)
+          (isModerator() &&
+            existing().role != 'admin' &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'weeklyXp', 'weekKey', 'approvedEdits', 'songsSubmitted', 'updatedAt'])
+          ) ||
+          // Tier 3: Owner can update only displayName & photoURL (never role or XP)
+          (request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().xp == existing().xp &&
+            incoming().weeklyXp == existing().weeklyXp &&
+            incoming().approvedEdits == existing().approvedEdits &&
+            incoming().songsSubmitted == existing().songsSubmitted &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Strictly Isolated Private User PII ---
+    match /users_private/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        (request.auth.uid == userId || isAdmin()) &&
+        isValidUserPrivate(incoming(), userId);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Collaborative Song Overrides, Credits, View Counts & Custom Songs ---
+    match /song_overrides/{songId} {
+      allow get: if isValidId(songId);
+      allow list: if isAdmin() || request.query.limit <= 500;
+      allow create: if isVerifiedUser() &&
+        isValidId(songId) &&
+        isValidSongOverride(incoming(), songId) &&
+        incoming().updatedAt == request.time && (
+          isModOrAdmin() ||
+          (incoming().locked == false && incoming().completed == false && incoming().viewCount <= 1 && !('sections' in incoming()))
+        );
+      allow update: if isValidId(songId) &&
+        isValidSongOverride(incoming(), songId) &&
+        incoming().songId == existing().songId &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Admin or Moderator has full edit, lock, complete, view count & credit control
+          isModOrAdmin() ||
+          // Tier 2: Authenticated verified users can increment viewCount by exactly +1
+          (isVerifiedUser() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['viewCount', 'updatedAt']) &&
+            incoming().viewCount == existing().viewCount + 1
+          )
+        );
+      allow delete: if isValidId(songId) && isAdmin();
+    }
+
+    // --- Moderation Queue (Songs, Lyrics & Line Distribution) ---
+    match /edit_proposals/{proposalId} {
+      allow get: if isValidId(proposalId) && isSignedIn() && (
+        isModOrAdmin() || resource.data.authorUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isModOrAdmin() || resource.data.authorUid == request.auth.uid
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(proposalId) &&
+        isValidEditProposal(incoming(), proposalId) &&
+        incoming().authorUid == request.auth.uid &&
+        (isAdmin() || (incoming().status == 'pending' && incoming().xpAwarded == 0)) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(proposalId) &&
+        isValidEditProposal(incoming(), proposalId) &&
+        incoming().proposalId == existing().proposalId &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Admin full override (approve, reject, reopen, edit, adjust XP)
+          isAdmin() ||
+          // Moderator approving/rejecting pending proposals (terminal state locking enforced)
+          (isModerator() &&
+            existing().status == 'pending' &&
+            incoming().status in ['approved', 'rejected'] &&
+            incoming().reviewerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewerUid', 'reviewerName', 'reviewNote', 'xpAwarded', 'updatedAt'])
+          ) ||
+          // Author refining their own pending proposal
+          (request.auth.uid == existing().authorUid &&
+            existing().status == 'pending' &&
+            incoming().status == 'pending' &&
+            incoming().xpAwarded == 0 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'proposedSections', 'proposedCredits', 'songTitle', 'songTitleKr', 'albumIds', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(proposalId) && isSignedIn() && (
+        isAdmin() || (existing().authorUid == request.auth.uid && existing().status == 'pending')
+      );
+    }
+
+    // --- Global Editable Site Configuration (Admin-only writes, public read) ---
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll(['siteName', 'updatedAt']) &&
+        data.keys().hasOnly(['siteName', 'heroKicker', 'heroTitle', 'heroSubtitle', 'announcement', 'featuredSongId', 'footerText', 'updatedByUid', 'updatedAt']) &&
+        isValidBoundedString(data.siteName, 1, 60) &&
+        (!('heroKicker' in data) || isValidOptionalString(data.heroKicker, 120)) &&
+        (!('heroTitle' in data) || isValidOptionalString(data.heroTitle, 160)) &&
+        (!('heroSubtitle' in data) || isValidOptionalString(data.heroSubtitle, 400)) &&
+        (!('announcement' in data) || isValidOptionalString(data.announcement, 240)) &&
+        (!('featuredSongId' in data) || isValidOptionalString(data.featuredSongId, 128)) &&
+        (!('footerText' in data) || isValidOptionalString(data.footerText, 280)) &&
+        (!('updatedByUid' in data) || isValidOptionalString(data.updatedByUid, 128)) &&
+        data.updatedAt == request.time;
+    }
+
+    match /site_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if isAdmin();
+      allow create, update: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming());
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+  }
+}

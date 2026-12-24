@@ -1,0 +1,600 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Barlow Condensed', 'Noto Sans KR', 'Noto Sans JP', sans-serif;
+    --font-sans: 'DM Sans', 'Noto Sans KR', 'Noto Sans JP', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    /* Official Member Color Tokens (exact user specification) */
+    --skz-chan: #FF7A00;
+    --skz-leeknow: #FACC15;
+    --skz-changbin: #FF2E93;
+    --skz-hyunjin: #15803D;
+    --skz-han: #9333EA;
+    --skz-felix: #1D4ED8;
+    --skz-seungmin: #38BDF8;
+    --skz-in: #4ADE80;
+    --skz-woojin: #991B1B;
+    --skz-all: #FFFFFF;
+
+    /* Official TWICE Member Color Tokens */
+    --twice-nayeon: #5AC8FA;
+    --twice-jeongyeon: #A3E635;
+    --twice-momo: #F472B6;
+    --twice-sana: #A855F7;
+    --twice-jihyo: #FB923C;
+    --twice-mina: #2DD4BF;
+    --twice-dahyun: #E2E8F0;
+    --twice-chaeyoung: #EF4444;
+    --twice-tzuyu: #2563EB;
+    --twice-all: #FF5FA2;
+
+    /* Dedicated Featured Artist Color Tokens (distinct from SKZ 8 & TWICE 9 base colors) */
+    --feat-j-y-park: #D97706;
+    --feat-tiger-jk: #DC2626;
+    --feat-lisa: #E11D48;
+    --feat-tablo: #0D9488;
+    --feat-charlie-puth: #0284C7;
+    --feat-lil-durk: #64748B;
+    --feat-young-miko: #C026D3;
+    --feat-tom-morello: #991B1B;
+    --feat-alesso: #2563EB;
+    --feat-corsak: #4F46E5;
+    --feat-sky-hi: #0891B2;
+    /* TWICE Collaborators */
+    --feat-megan-thee-stallion: #9333EA;
+    --feat-lauv: #0284C7;
+    --feat-saweetie: #EC4899;
+    --feat-boys-like-girls: #64748B;
+    --feat-coldplay: #D97706;
+    --feat-little-simz: #D97706;
+    --feat-burna-boy: #D97706;
+    --feat-elyanna: #D97706;
+    /* Official ITZY Member Color Tokens */
+    --itzy-yeji: #F43F5E;
+    --itzy-lia: #A855F7;
+    --itzy-ryujin: #059669;
+    --itzy-chaeryeong: #FB7185;
+    --itzy-yuna: #EA580C;
+    --itzy-all: #EC4899;
+
+    /* Official NMIXX Member Color Tokens */
+    --nmixx-lily: #EC4899;
+    --nmixx-haewon: #6366F1;
+    --nmixx-sullyoon: #F59E0B;
+    --nmixx-jinni: #E11D48;
+    --nmixx-bae: #14B8A6;
+    --nmixx-jiwoo: #84CC16;
+    --nmixx-kyujin: #8B5CF6;
+    --nmixx-all: #06B6D4;
+
+    /* ITZY & NMIXX Collaborators */
+    --feat-bebe-rexha: #0284C7;
+    --feat-emma-bunton: #D97706;
+    --feat-mel-b: #D97706;
+    --feat-newnion: #4F46E5;
+    --feat-floor: #4F46E5;
+    --feat-second-aunt-kimdavi: #0891B2;
+    --feat-oliver-heldens: #0284C7;
+    --feat-kid-milli: #DC2626;
+    --feat-pabllo-vittar: #F43F5E;
+    --feat-dimitri-vegas-like-mike: #0284C7;
+    --feat-anderson-paak: #D97706;
+    --feat-cobrah: #4F46E5;
+    --feat-miss-tacaca: #4F46E5;
+    --feat-lofihouseboy: #4F46E5;
+    /* ITZY */
+    --feat-yeji: #F43F5E;
+    --feat-lia: #A855F7;
+    --feat-ryujin: #059669;
+    --feat-chaeryeong: #FB7185;
+    --feat-yuna: #EA580C;
+    /* NMIXX */
+    --feat-lily: #EC4899;
+    --feat-haewon: #6366F1;
+    --feat-sullyoon: #F59E0B;
+    --feat-bae: #14B8A6;
+    --feat-jiwoo: #84CC16;
+    --feat-kyujin: #8B5CF6;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Balanced Soft Dark Mode (not jet black / not blinding white) */
+  html.dark,
+  :root {
+    --bg-canvas: #1A1D24;
+    --bg-surface: #222630;
+    --bg-surface-elevated: #282D38;
+    --bg-banner: #252A35;
+    --bg-inset: #1D212A;
+    --border-subtle: rgba(226, 232, 240, 0.14);
+    --border-strong: rgba(226, 232, 240, 0.24);
+    --text-primary: #E6E9EF;
+    --text-secondary: #B6BFCE;
+    --text-muted: #939DB0;
+    --skz-all-text: #E6E9EF;
+    --twice-dahyun-text: #E2E8F0;
+    --scrollbar-track: #1A1D24;
+    --scrollbar-thumb: #3A4150;
+    --scrollbar-thumb-hover: #4C5568;
+  }
+
+  /* Balanced Soft Light Mode (calm cool stone gray / soft warm paper — never glaring pure white) */
+  html.light {
+    --bg-canvas: #DFE3EA;
+    --bg-surface: #EAEDF2;
+    --bg-surface-elevated: #E3E7EE;
+    --bg-banner: #D4DAE4;
+    --bg-inset: #D7DCE5;
+    --border-subtle: rgba(35, 39, 48, 0.15);
+    --border-strong: rgba(35, 39, 48, 0.26);
+    --text-primary: #232730;
+    --text-secondary: #3E4554;
+    --text-muted: #5A6375;
+    --skz-all-text: #232730;
+    --twice-dahyun-text: #475569;
+    --scrollbar-track: #D5DAE3;
+    --scrollbar-thumb: #A2ACB9;
+    --scrollbar-thumb-hover: #8994A4;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ================================================================
+   Balanced Soft Dark Mode Overrides (softens harsh near-blacks)
+   ================================================================ */
+html.dark .bg-\[\#0B0B0D\],
+html.dark .bg-\[\#0B0B0D\]\/90 {
+  background-color: rgba(26, 29, 36, 0.94);
+}
+html.dark .bg-\[\#0D0D11\],
+html.dark .bg-\[\#0D0F14\],
+html.dark .bg-\[\#0F0F13\],
+html.dark .bg-\[\#101115\],
+html.dark .bg-\[\#101218\] {
+  background-color: #20242E;
+}
+html.dark .bg-\[\#111216\],
+html.dark .bg-\[\#121216\],
+html.dark .bg-\[\#12141B\],
+html.dark .bg-\[\#141418\],
+html.dark .bg-\[\#151821\] {
+  background-color: #252A35;
+}
+html.dark .bg-\[\#1B1E23\] {
+  background-color: #282E3B;
+}
+html.dark .bg-black\/30,
+html.dark .bg-black\/25 {
+  background-color: rgba(22, 26, 33, 0.55);
+}
+html.dark .bg-black\/40,
+html.dark .bg-black\/50,
+html.dark .bg-black\/60 {
+  background-color: rgba(24, 28, 36, 0.72);
+}
+html.dark .hero-stage-scrim {
+  background: linear-gradient(to top, #1A1D24 0%, rgba(26, 29, 36, 0.78) 55%, rgba(26, 29, 36, 0.45) 100%);
+}
+html.light .hero-stage-scrim {
+  background: linear-gradient(to top, #DFE3EA 0%, rgba(223, 227, 234, 0.84) 58%, rgba(223, 227, 234, 0.56) 100%);
+}
+
+/* ================================================================
+   Balanced Soft Light Mode Overrides (mid-soft stone + slate ink)
+   ================================================================ */
+html.light .bg-\[\#0B0B0D\] {
+  background-color: var(--bg-canvas);
+}
+html.light .bg-\[\#0B0B0D\]\/90 {
+  background-color: rgba(223, 227, 234, 0.94);
+}
+html.light .bg-\[\#0D0D11\],
+html.light .bg-\[\#0D0F14\],
+html.light .bg-\[\#0F0F13\],
+html.light .bg-\[\#101115\],
+html.light .bg-\[\#101218\],
+html.light .bg-\[\#111216\],
+html.light .bg-\[\#121216\],
+html.light .bg-\[\#12141B\],
+html.light .bg-\[\#141418\],
+html.light .bg-\[\#151821\] {
+  background-color: var(--bg-surface);
+}
+html.light .bg-\[\#1B1E23\] {
+  background-color: var(--bg-banner);
+}
+html.light .bg-black\/25,
+html.light .bg-black\/30,
+html.light .bg-black\/40,
+html.light .bg-black\/50,
+html.light .bg-black\/60 {
+  background-color: rgba(213, 218, 227, 0.78);
+}
+html.light .bg-white\/5,
+html.light .bg-white\/\[0\.02\],
+html.light .bg-white\/\[0\.03\],
+html.light .bg-white\/\[0\.04\] {
+  background-color: rgba(35, 39, 48, 0.055);
+}
+html.light .bg-white\/10,
+html.light .bg-white\/15 {
+  background-color: rgba(35, 39, 48, 0.11);
+}
+html.light .hover\:bg-white\/10:hover,
+html.light .hover\:bg-white\/\[0\.04\]:hover,
+html.light .hover\:bg-white\/\[0\.08\]:hover,
+html.light .hover\:bg-white\/\[0\.09\]:hover {
+  background-color: rgba(35, 39, 48, 0.1);
+}
+html.light .bg-zinc-700 {
+  background-color: #9CA6B5;
+}
+html.light .bg-zinc-800 {
+  background-color: #C4CCD8;
+}
+
+/* Text colors in Soft Light Mode */
+html.light .text-white {
+  color: #232730;
+}
+/* Keep crisp light text on saturated action buttons, album overlays, and dark badges */
+html.light .bg-\[\#FF7A00\] .text-white,
+html.light .bg-\[\#FF5FA2\] .text-white,
+html.light .bg-\[\#15803D\] .text-white,
+html.light .bg-\[\#1D4ED8\] .text-white,
+html.light .bg-\[\#9333EA\] .text-white,
+html.light .bg-\[\#E11D48\] .text-white,
+html.light .bg-red-600,
+html.light .bg-red-600 .text-white,
+html.light .hero-on-image,
+html.light .hero-on-image .text-white,
+html.light .hero-on-image h1,
+html.light .hero-on-image h2,
+html.light .hero-on-image p {
+  color: #F4F5F8;
+}
+html.light .bg-white {
+  background-color: #F1F3F7;
+}
+html.light .text-zinc-100,
+html.light .text-zinc-200 {
+  color: #2A2F3A;
+}
+html.light .text-zinc-300 {
+  color: #3D4554;
+}
+html.light .text-zinc-400 {
+  color: #545D6F;
+}
+html.light .text-zinc-500 {
+  color: #656F82;
+}
+html.light .text-zinc-600 {
+  color: #798396;
+}
+html.light .placeholder\:text-zinc-500::placeholder,
+html.light .placeholder\:text-zinc-600::placeholder {
+  color: #727C8F;
+}
+html.light .hover\:text-white:hover,
+html.light .hover\:text-zinc-200:hover {
+  color: #1B1F27;
+}
+
+/* Soft Light Mode accent text adjustments (avoid unreadable neon yellow/cyan on stone gray) */
+html.light .text-\[\#FACC15\] {
+  color: #9A6B00;
+}
+html.light .text-\[\#4ADE80\] {
+  color: #166534;
+}
+html.light .text-\[\#38BDF8\] {
+  color: #0369A1;
+}
+html.light .text-\[\#FFD0A0\] {
+  color: #9A4800;
+}
+html.light .text-\[\#FF9ECE\],
+html.light .text-\[\#FF85C0\],
+html.light .text-\[\#FF5FA2\] {
+  color: #9D174D;
+}
+html.light .text-red-200,
+html.light .text-red-300 {
+  color: #991B1B;
+}
+
+/* Soft Light Mode borders */
+html.light .border-white\/5 {
+  border-color: rgba(35, 39, 48, 0.09);
+}
+html.light .border-white\/10,
+html.light .border-white\/12,
+html.light .border-white\/\[0\.06\],
+html.light .border-white\/\[0\.08\] {
+  border-color: rgba(35, 39, 48, 0.14);
+}
+html.light .border-white\/15,
+html.light .border-white\/20,
+html.light .border-white\/25 {
+  border-color: rgba(35, 39, 48, 0.22);
+}
+html.light .border-white\/30,
+html.light .border-white\/35,
+html.light .border-white\/60,
+html.light .border-white\/70,
+html.light .border-white {
+  border-color: rgba(35, 39, 48, 0.36);
+}
+html.light .decoration-white\/40 {
+  text-decoration-color: rgba(35, 39, 48, 0.35);
+}
+html.light .border-\[\#101115\] {
+  border-color: var(--bg-surface);
+}
+
+/* Form inputs & selects adopt balanced surface/text cleanly in light mode */
+html.light select option {
+  background-color: #EAEDF2;
+  color: #232730;
+}
+html.dark select option {
+  background-color: #252A35;
+  color: #E6E9EF;
+}
+
+/* Custom Member Color-Coded Spans & Badges (SKZ 8 + Woojin) */
+.color-coding-on .chan { color: #FF7A00; }
+.color-coding-on .leeknow { color: #FACC15; }
+.color-coding-on .changbin { color: #FF2E93; }
+.color-coding-on .hyunjin { color: #15803D; text-shadow: 0 0 18px rgba(21, 128, 61, 0.22); }
+.color-coding-on .han { color: #9333EA; text-shadow: 0 0 18px rgba(147, 51, 234, 0.2); }
+.color-coding-on .felix { color: #1D4ED8; text-shadow: 0 0 18px rgba(29, 78, 216, 0.28); }
+.color-coding-on .seungmin { color: #38BDF8; }
+.color-coding-on .in { color: #4ADE80; }
+.color-coding-on .woojin { color: #991B1B; text-shadow: 0 0 16px rgba(153, 27, 27, 0.24); }
+.color-coding-on .all { color: var(--skz-all-text); }
+
+/* TWICE 9 Official Member Color-Coded Spans */
+.color-coding-on .nayeon { color: #5AC8FA; }
+.color-coding-on .jeongyeon { color: #A3E635; }
+.color-coding-on .momo { color: #F472B6; }
+.color-coding-on .sana { color: #A855F7; }
+.color-coding-on .jihyo { color: #FB923C; }
+.color-coding-on .mina { color: #2DD4BF; }
+.color-coding-on .dahyun { color: var(--twice-dahyun-text); }
+.color-coding-on .chaeyoung { color: #EF4444; }
+.color-coding-on .tzuyu { color: #2563EB; text-shadow: 0 0 18px rgba(37, 99, 235, 0.22); }
+.color-coding-on .twice-all { color: #FF5FA2; }
+
+/* Subtle readability tuning for bright colors on soft light stone background */
+html.light .color-coding-on .leeknow { color: #A16207 !important; }
+html.light .color-coding-on .seungmin { color: #0284C7 !important; }
+html.light .color-coding-on .in { color: #15803D !important; }
+html.light .color-coding-on .all { color: #232730 !important; }
+html.light .color-coding-on .nayeon { color: #0284C7 !important; }
+html.light .color-coding-on .jeongyeon { color: #4D7C0F !important; }
+html.light .color-coding-on .mina { color: #0F766E !important; }
+html.light .color-coding-on .dahyun { color: #475569 !important; }
+html.light .color-coding-on .jihyo { color: #C2410C !important; }
+html.light .color-coding-on .momo { color: #BE185D !important; }
+html.light .color-coding-on .hyunjin,
+html.light .color-coding-on .han,
+html.light .color-coding-on .felix,
+html.light .color-coding-on .woojin,
+html.light .color-coding-on .tzuyu {
+  text-shadow: none;
+}
+
+/* Featured Artist Color-Coded Spans */
+.color-coding-on .feat-j-y-park { color: #D97706; }
+.color-coding-on .feat-tiger-jk { color: #DC2626; }
+.color-coding-on .feat-lisa { color: #E11D48; }
+.color-coding-on .feat-tablo { color: #0D9488; }
+.color-coding-on .feat-charlie-puth { color: #0284C7; }
+.color-coding-on .feat-lil-durk { color: #64748B; }
+.color-coding-on .feat-young-miko { color: #C026D3; }
+.color-coding-on .feat-tom-morello { color: #991B1B; text-shadow: 0 0 16px rgba(153, 27, 27, 0.25); }
+.color-coding-on .feat-alesso { color: #2563EB; text-shadow: 0 0 16px rgba(37, 99, 235, 0.24); }
+.color-coding-on .feat-corsak { color: #4F46E5; text-shadow: 0 0 16px rgba(79, 70, 229, 0.22); }
+.color-coding-on .feat-sky-hi { color: #0891B2; }
+.color-coding-on .feat-megan-thee-stallion { color: #9333EA; }
+.color-coding-on .feat-lauv { color: #0284C7; }
+.color-coding-on .feat-saweetie { color: #EC4899; }
+.color-coding-on .feat-boys-like-girls { color: #64748B; }
+.color-coding-on .feat-coldplay,
+.color-coding-on .feat-little-simz,
+.color-coding-on .feat-burna-boy,
+.color-coding-on .feat-elyanna { color: #D97706; }
+/* ITZY 5 Official Member Color-Coded Spans */
+.color-coding-on .yeji { color: #F43F5E; }
+.color-coding-on .lia { color: #A855F7; }
+.color-coding-on .ryujin { color: #059669; }
+.color-coding-on .chaeryeong { color: #FB7185; }
+.color-coding-on .yuna { color: #EA580C; }
+.color-coding-on .itzy-all { color: #EC4899; }
+
+/* NMIXX 7 Official Member Color-Coded Spans */
+.color-coding-on .lily { color: #EC4899; }
+.color-coding-on .haewon { color: #6366F1; }
+.color-coding-on .sullyoon { color: #F59E0B; }
+.color-coding-on .jinni { color: #E11D48; }
+.color-coding-on .bae { color: #14B8A6; }
+.color-coding-on .jiwoo { color: #84CC16; }
+.color-coding-on .kyujin { color: #8B5CF6; }
+.color-coding-on .nmixx-all { color: #06B6D4; }
+
+.color-coding-on .feat-bebe-rexha { color: #0284C7; }
+.color-coding-on .feat-emma-bunton,
+.color-coding-on .feat-mel-b { color: #D97706; }
+.color-coding-on .feat-newnion,
+.color-coding-on .feat-floor { color: #4F46E5; }
+.color-coding-on .feat-second-aunt-kimdavi { color: #0891B2; }
+.color-coding-on .feat-oliver-heldens { color: #0284C7; }
+.color-coding-on .feat-kid-milli { color: #DC2626; }
+.color-coding-on .feat-pabllo-vittar { color: #F43F5E; }
+.color-coding-on .feat-dimitri-vegas-like-mike { color: #0284C7; }
+.color-coding-on .feat-anderson-paak { color: #D97706; }
+.color-coding-on .feat-cobrah,
+.color-coding-on .feat-miss-tacaca,
+.color-coding-on .feat-lofihouseboy { color: #4F46E5; }
+
+.color-coding-on .feat-yeji { color: #F43F5E; }
+.color-coding-on .feat-lia { color: #A855F7; }
+.color-coding-on .feat-ryujin { color: #059669; }
+.color-coding-on .feat-chaeryeong { color: #FB7185; }
+.color-coding-on .feat-yuna { color: #EA580C; }
+.color-coding-on .feat-lily { color: #EC4899; }
+.color-coding-on .feat-haewon { color: #6366F1; }
+.color-coding-on .feat-sullyoon { color: #F59E0B; }
+.color-coding-on .feat-bae { color: #14B8A6; }
+.color-coding-on .feat-jiwoo { color: #84CC16; }
+.color-coding-on .feat-kyujin { color: #8B5CF6; }
+
+/* Readability tuning for lighter member & featured colors on soft light stone */
+html.light .color-coding-on .sullyoon,
+html.light .color-coding-on .feat-sullyoon { color: #B45309 !important; }
+html.light .color-coding-on .jiwoo,
+html.light .color-coding-on .feat-jiwoo { color: #4D7C0F !important; }
+html.light .color-coding-on .bae,
+html.light .color-coding-on .feat-bae { color: #0F766E !important; }
+html.light .color-coding-on .chaeryeong,
+html.light .color-coding-on .feat-chaeryeong { color: #BE123C !important; }
+html.light .color-coding-on .nmixx-all { color: #0E7490 !important; }
+html.light .color-coding-on .feat-tom-morello,
+html.light .color-coding-on .feat-alesso,
+html.light .color-coding-on .feat-corsak { text-shadow: none; }
+
+/* Subtle dark-background readability tint for darker exact hexes when highlighted */
+.lyric-span-pill.chan { color: #FF7A00; }
+.lyric-span-pill.leeknow { color: #FACC15; }
+.lyric-span-pill.changbin { color: #FF2E93; }
+.lyric-span-pill.hyunjin { color: #15803D; background-color: rgba(21, 128, 61, 0.14); }
+.lyric-span-pill.han { color: #9333EA; background-color: rgba(147, 51, 234, 0.14); }
+.lyric-span-pill.felix { color: #1D4ED8; background-color: rgba(29, 78, 216, 0.18); }
+.lyric-span-pill.seungmin { color: #38BDF8; }
+.lyric-span-pill.in { color: #4ADE80; }
+.lyric-span-pill.woojin { color: #991B1B; background-color: rgba(153, 27, 27, 0.18); }
+.lyric-span-pill.all { color: var(--skz-all-text); }
+
+.lyric-span-pill.nayeon { color: #5AC8FA; }
+.lyric-span-pill.jeongyeon { color: #A3E635; }
+.lyric-span-pill.momo { color: #F472B6; }
+.lyric-span-pill.sana { color: #A855F7; }
+.lyric-span-pill.jihyo { color: #FB923C; }
+.lyric-span-pill.mina { color: #2DD4BF; }
+.lyric-span-pill.dahyun { color: var(--twice-dahyun-text); }
+.lyric-span-pill.chaeyoung { color: #EF4444; }
+.lyric-span-pill.tzuyu { color: #2563EB; background-color: rgba(37, 99, 235, 0.16); }
+.lyric-span-pill.twice-all { color: #FF5FA2; }
+html.light .lyric-span-pill.dahyun { color: #475569 !important; }
+html.light .lyric-span-pill.jeongyeon { color: #4D7C0F !important; }
+html.light .lyric-span-pill.mina { color: #0F766E !important; }
+
+.lyric-span-pill.feat-j-y-park { color: #D97706; }
+.lyric-span-pill.feat-tiger-jk { color: #DC2626; }
+.lyric-span-pill.feat-lisa { color: #E11D48; }
+.lyric-span-pill.feat-tablo { color: #0D9488; }
+.lyric-span-pill.feat-charlie-puth { color: #0284C7; }
+.lyric-span-pill.feat-lil-durk { color: #64748B; }
+.lyric-span-pill.feat-young-miko { color: #C026D3; }
+.lyric-span-pill.feat-tom-morello { color: #991B1B; background-color: rgba(153, 27, 27, 0.18); }
+.lyric-span-pill.feat-alesso { color: #2563EB; background-color: rgba(37, 99, 235, 0.16); }
+.lyric-span-pill.feat-corsak { color: #4F46E5; background-color: rgba(79, 70, 229, 0.16); }
+.lyric-span-pill.feat-sky-hi { color: #0891B2; }
+.lyric-span-pill.feat-megan-thee-stallion { color: #9333EA; }
+.lyric-span-pill.feat-lauv { color: #0284C7; }
+.lyric-span-pill.feat-saweetie { color: #EC4899; }
+.lyric-span-pill.feat-boys-like-girls { color: #64748B; }
+.lyric-span-pill.feat-coldplay,
+.lyric-span-pill.feat-little-simz,
+.lyric-span-pill.feat-burna-boy,
+.lyric-span-pill.feat-elyanna { color: #D97706; }
+.lyric-span-pill.yeji,
+.lyric-span-pill.feat-yeji { color: #F43F5E; }
+.lyric-span-pill.lia,
+.lyric-span-pill.feat-lia { color: #A855F7; }
+.lyric-span-pill.ryujin,
+.lyric-span-pill.feat-ryujin { color: #059669; }
+.lyric-span-pill.chaeryeong,
+.lyric-span-pill.feat-chaeryeong { color: #FB7185; }
+.lyric-span-pill.yuna,
+.lyric-span-pill.feat-yuna { color: #EA580C; }
+.lyric-span-pill.itzy-all { color: #EC4899; }
+
+.lyric-span-pill.lily,
+.lyric-span-pill.feat-lily { color: #EC4899; }
+.lyric-span-pill.haewon,
+.lyric-span-pill.feat-haewon { color: #6366F1; }
+.lyric-span-pill.sullyoon,
+.lyric-span-pill.feat-sullyoon { color: #F59E0B; }
+.lyric-span-pill.jinni { color: #E11D48; }
+.lyric-span-pill.bae,
+.lyric-span-pill.feat-bae { color: #14B8A6; }
+.lyric-span-pill.jiwoo,
+.lyric-span-pill.feat-jiwoo { color: #84CC16; }
+.lyric-span-pill.kyujin,
+.lyric-span-pill.feat-kyujin { color: #8B5CF6; }
+.lyric-span-pill.nmixx-all { color: #06B6D4; }
+
+.lyric-span-pill.feat-bebe-rexha { color: #0284C7; }
+.lyric-span-pill.feat-emma-bunton,
+.lyric-span-pill.feat-mel-b { color: #D97706; }
+.lyric-span-pill.feat-newnion,
+.lyric-span-pill.feat-floor { color: #4F46E5; }
+.lyric-span-pill.feat-second-aunt-kimdavi { color: #0891B2; }
+.lyric-span-pill.feat-oliver-heldens { color: #0284C7; }
+.lyric-span-pill.feat-kid-milli { color: #DC2626; }
+.lyric-span-pill.feat-pabllo-vittar { color: #F43F5E; }
+.lyric-span-pill.feat-dimitri-vegas-like-mike { color: #0284C7; }
+.lyric-span-pill.feat-anderson-paak { color: #D97706; }
+.lyric-span-pill.feat-cobrah,
+.lyric-span-pill.feat-miss-tacaca,
+.lyric-span-pill.feat-lofihouseboy { color: #4F46E5; }
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
