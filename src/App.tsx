@@ -1,8 +1,7 @@
-import type { User } from '@supabase/supabase-js';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminView } from './components/AdminView';
 import type { AdminSongSavePayload } from './components/AdminSongModal';
-import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
@@ -13,7 +12,7 @@ import { SongPageView } from './components/SongPageView';
 import { SubmitSongView } from './components/SubmitSongView';
 import { getAlbumById, INITIAL_SONGS, resolveSongArtistId } from './data/discography';
 import { DEFAULT_SITE_CONFIG, detectRankPromotion, type RankPromotionEvent } from './lib/constants';
-import { signOutSupabase, supabase } from './lib/supabase';
+import { auth, googleProvider, testConnection } from './lib/firebase';
 import {
   adminDeleteProposal,
   adminDeleteSongOverride,
@@ -34,10 +33,9 @@ import {
   setUserRole,
   type SongOverrideDoc,
   submitProposal,
-  subscribeToLyricsUpdates,
   syncSignedInUser,
   updateSongFlags,
-} from './services/supabaseService';
+} from './services/firestoreService';
 import type {
   AppView,
   ArtistId,
@@ -178,11 +176,10 @@ export default function App() {
   const [selectedAlbumId, setSelectedAlbumId] = useState<string>('all');
   const [artistFilter, setArtistFilter] = useState<'all' | ArtistId>('all');
 
-  const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [overrides, setOverrides] = useState<SongOverrideDoc[]>([]);
   const [leaderboard, setLeaderboard] = useState<UserProfile[]>([]);
@@ -203,18 +200,38 @@ export default function App() {
     }
     const uid = userProfile.uid;
     const safeXp = Math.max(0, Math.floor(userProfile.xp || 0));
+    const storageKey = `skz_celebrated_xp_${uid}`;
+    let baselineXp: number | null = null;
 
     if (lastKnownXpRef.current && lastKnownXpRef.current.uid === uid) {
-      const baselineXp = lastKnownXpRef.current.xp;
-      if (safeXp > baselineXp) {
-        const promo = detectRankPromotion(baselineXp, safeXp);
-        if (promo) {
-          setPromotionEvent(promo);
+      baselineXp = lastKnownXpRef.current.xp;
+    } else {
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored !== null) {
+          const parsed = Number(stored);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            baselineXp = parsed;
+          }
         }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    if (baselineXp !== null && safeXp > baselineXp) {
+      const promo = detectRankPromotion(baselineXp, safeXp);
+      if (promo) {
+        setPromotionEvent(promo);
       }
     }
 
     lastKnownXpRef.current = { uid, xp: safeXp };
+    try {
+      localStorage.setItem(storageKey, String(safeXp));
+    } catch {
+      // Ignore storage errors
+    }
   }, [userProfile]);
 
   const isAdmin = userProfile?.role === 'admin';
@@ -337,6 +354,60 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    testConnection();
+    loadPublicData();
+
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      setAuthNotice(null);
+      if (user) {
+        let profile: UserProfile | null = null;
+        try {
+          profile = await syncSignedInUser(user);
+          setUserProfile(profile);
+          setLeaderboard((prev) => {
+            const exists = prev.some((u) => u.uid === profile!.uid);
+            return exists
+              ? prev.map((u) => (u.uid === profile!.uid ? { ...u, ...profile! } : u))
+              : [profile!, ...prev];
+          });
+        } catch (err) {
+          console.error('User sync error:', err);
+          setAuthNotice(`Profile sync failed: ${formatReadableError(err)}`);
+        }
+        // Only load the user's moderation queue on sign-in (public leaderboard already loaded above)
+        if (profile) {
+          await loadQueue(profile);
+        }
+      } else {
+        setUserProfile(null);
+        setProposals([]);
+      }
+      setAuthLoading(false);
+    });
+
+    return () => unsub();
+  }, [loadPublicData, loadQueue]);
+
+  const handleSignIn = async () => {
+    setAuthNotice(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Sign-in cancelled.';
+      setAuthNotice(message.includes('popup-closed') ? null : message);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    setUserProfile(null);
+    setProposals([]);
+    setAuthNotice(null);
+    if (activeView === 'admin') setActiveView('home');
+  };
+
   const upsertOverrideLocal = useCallback((next: SongOverrideDoc) => {
     setOverrides((prev) => {
       const idx = prev.findIndex((o) => o.songId === next.songId);
@@ -353,135 +424,41 @@ export default function App() {
     setOverrides((prev) => prev.filter((o) => o.songId !== songId));
   }, []);
 
-  useEffect(() => {
-    void loadPublicData();
+  const handleSelectSong = useCallback((song: Song) => {
+    setSelectedSongId(song.id);
+    setActiveView('song');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    const unsubLyrics = subscribeToLyricsUpdates({
-      onUpsert: upsertOverrideLocal,
-      onDelete: removeOverrideLocal,
-    });
-
-    if (!supabase) {
-      setAuthLoading(false);
-      return () => {
-        unsubLyrics();
-      };
-    }
-
-    let active = true;
-
-    const applySessionUser = async (user: User | null) => {
-      if (!active) return;
-      setSupabaseUser(user);
-      setAuthNotice(null);
-      if (user) {
-        let profile: UserProfile | null = null;
-        try {
-          profile = await syncSignedInUser(user);
-          if (!active) return;
-          setUserProfile(profile);
-          setLeaderboard((prev) => {
-            const exists = prev.some((u) => u.uid === profile!.uid);
-            return exists
-              ? prev.map((u) => (u.uid === profile!.uid ? { ...u, ...profile! } : u))
-              : [profile!, ...prev];
-          });
-        } catch (err) {
-          console.error('User sync error:', err);
-          if (active) {
-            setAuthNotice(`Profile sync failed: ${formatReadableError(err)}`);
-          }
+    const isStaff = userProfile?.role === 'admin' || userProfile?.role === 'moderator';
+    // Fire view count update in the background so opening a song feels instantaneous
+    void incrementSongViewCount(song, firebaseUser, isStaff).then((nextDbCount) => {
+      if (nextDbCount === null) return;
+      setOverrides((prev) => {
+        const idx = prev.findIndex((o) => o.songId === song.id);
+        if (idx >= 0) {
+          const copy = [...prev];
+          copy[idx] = { ...copy[idx], viewCount: nextDbCount };
+          return copy;
         }
-        if (profile && active) {
-          await loadQueue(profile);
-        }
-      } else {
-        setUserProfile(null);
-        setProposals([]);
-      }
-      if (active) {
-        setAuthLoading(false);
-      }
-    };
-
-    void supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (error && active) {
-          setAuthNotice(`Auth error: ${error.message}`);
-        }
-        return applySessionUser(data?.session?.user ?? null);
-      })
-      .catch((err) => {
-        console.error('Session initialization failed:', err);
-        if (active) setAuthLoading(false);
+        return [
+          ...prev,
+          {
+            songId: song.id,
+            titleEn: song.titleEn,
+            titleKr: song.titleKr,
+            albumId: song.albumId,
+            albumIds: song.albumIds,
+            albumTitle: song.albumTitle,
+            releaseDate: song.releaseDate,
+            unit: song.unit,
+            locked: song.locked,
+            completed: song.completed,
+            viewCount: nextDbCount,
+          },
+        ];
       });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      void applySessionUser(session?.user ?? null);
     });
-
-    return () => {
-      active = false;
-      unsubLyrics();
-      authListener.subscription.unsubscribe();
-    };
-  }, [loadPublicData, loadQueue, removeOverrideLocal, upsertOverrideLocal]);
-
-  const handleSignIn = useCallback(() => {
-    setAuthNotice(null);
-    setAuthModalOpen(true);
-  }, []);
-
-  const handleSignOut = async () => {
-    try {
-      await signOutSupabase();
-    } catch (err) {
-      setAuthNotice(formatReadableError(err));
-    }
-    setSupabaseUser(null);
-    setUserProfile(null);
-    setProposals([]);
-    if (activeView === 'admin') setActiveView('home');
-  };
-
-  const handleSelectSong = useCallback(
-    (song: Song) => {
-      setSelectedSongId(song.id);
-      setActiveView('song');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      // Fire view count update in the background so opening a song feels instantaneous
-      void incrementSongViewCount(song, supabaseUser).then((nextDbCount) => {
-        if (nextDbCount === null) return;
-        setOverrides((prev) => {
-          const idx = prev.findIndex((o) => o.songId === song.id);
-          if (idx >= 0) {
-            const copy = [...prev];
-            copy[idx] = { ...copy[idx], viewCount: nextDbCount };
-            return copy;
-          }
-          return [
-            ...prev,
-            {
-              songId: song.id,
-              titleEn: song.titleEn,
-              titleKr: song.titleKr,
-              albumId: song.albumId,
-              albumIds: song.albumIds,
-              albumTitle: song.albumTitle,
-              releaseDate: song.releaseDate,
-              unit: song.unit,
-              locked: song.locked,
-              completed: song.completed,
-              viewCount: nextDbCount,
-            },
-          ];
-        });
-      });
-    },
-    [supabaseUser]
-  );
+  }, [firebaseUser, userProfile?.role]);
 
   const handleProposeEdit = async (params: {
     song: Song;
@@ -724,7 +701,7 @@ export default function App() {
 
   const handleChangeRole = async (target: UserProfile, role: UserRole) => {
     if (!userProfile) return;
-    await setUserRole(target, role);
+    await setUserRole(target, role, userProfile);
     setLeaderboard((prev) =>
       prev.map((u) => (u.uid === target.uid ? { ...u, role } : u))
     );
@@ -740,7 +717,7 @@ export default function App() {
       displayName?: string;
     }
   ) => {
-    const patch = await adminUpdateUserStats(target, updates);
+    const patch = await adminUpdateUserStats(target, updates, userProfile);
     applyLocalUserPatch(target.uid, patch);
   };
 
@@ -904,12 +881,6 @@ export default function App() {
             <p>{siteConfig.footerText}</p>
           </div>
         </footer>
-
-        <AuthModal
-          open={authModalOpen}
-          onClose={() => setAuthModalOpen(false)}
-          onSuccess={() => setAuthModalOpen(false)}
-        />
 
         <RankPromotionModal
           event={promotionEvent}
