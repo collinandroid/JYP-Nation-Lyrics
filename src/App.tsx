@@ -1,4 +1,10 @@
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminView } from './components/AdminView';
 import type { AdminSongSavePayload } from './components/AdminSongModal';
@@ -358,13 +364,31 @@ export default function App() {
     testConnection();
     loadPublicData();
 
+    let active = true;
+
+    void getRedirectResult(auth)
+      .then((result) => {
+        if (active && result?.user) {
+          setFirebaseUser(result.user);
+          setAuthNotice(null);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('Redirect sign-in error:', err);
+        const message = err instanceof Error ? err.message : 'Sign-in redirect failed.';
+        setAuthNotice(message);
+      });
+
     const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
       setFirebaseUser(user);
-      setAuthNotice(null);
       if (user) {
+        setAuthNotice(null);
         let profile: UserProfile | null = null;
         try {
           profile = await syncSignedInUser(user);
+          if (!active) return;
           setUserProfile(profile);
           setLeaderboard((prev) => {
             const exists = prev.some((u) => u.uid === profile!.uid);
@@ -374,29 +398,36 @@ export default function App() {
           });
         } catch (err) {
           console.error('User sync error:', err);
-          setAuthNotice(`Profile sync failed: ${formatReadableError(err)}`);
+          if (active) {
+            setAuthNotice(`Profile sync failed: ${formatReadableError(err)}`);
+          }
         }
         // Only load the user's moderation queue on sign-in (public leaderboard already loaded above)
-        if (profile) {
+        if (profile && active) {
           await loadQueue(profile);
         }
       } else {
         setUserProfile(null);
         setProposals([]);
       }
-      setAuthLoading(false);
+      if (active) {
+        setAuthLoading(false);
+      }
     });
 
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [loadPublicData, loadQueue]);
 
   const handleSignIn = async () => {
     setAuthNotice(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithRedirect(auth, googleProvider);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign-in cancelled.';
-      setAuthNotice(message.includes('popup-closed') ? null : message);
+      const message = err instanceof Error ? err.message : 'Sign-in redirect failed.';
+      setAuthNotice(message);
     }
   };
 
