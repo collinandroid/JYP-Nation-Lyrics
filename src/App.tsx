@@ -1,7 +1,6 @@
 import {
-  getRedirectResult,
   onAuthStateChanged,
-  signInWithRedirect,
+  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -366,20 +365,6 @@ export default function App() {
 
     let active = true;
 
-    void getRedirectResult(auth)
-      .then((result) => {
-        if (active && result?.user) {
-          setFirebaseUser(result.user);
-          setAuthNotice(null);
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        console.error('Redirect sign-in error:', err);
-        const message = err instanceof Error ? err.message : 'Sign-in redirect failed.';
-        setAuthNotice(message);
-      });
-
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!active) return;
       setFirebaseUser(user);
@@ -424,10 +409,10 @@ export default function App() {
   const handleSignIn = async () => {
     setAuthNotice(null);
     try {
-      await signInWithRedirect(auth, googleProvider);
+      await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign-in redirect failed.';
-      setAuthNotice(message);
+      const message = err instanceof Error ? err.message : 'Sign-in cancelled.';
+      setAuthNotice(message.includes('popup-closed') ? null : message);
     }
   };
 

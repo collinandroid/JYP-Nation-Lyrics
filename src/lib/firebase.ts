@@ -1,28 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 
-function resolveAuthDomain(defaultAuthDomain: string): string {
-  if (typeof window === 'undefined') {
-    return defaultAuthDomain;
-  }
-  const hostname = window.location.hostname;
-  if (
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname.endsWith('.run.app')
-  ) {
-    return defaultAuthDomain;
-  }
-  return hostname;
-}
+const firebaseConfig = {
+  apiKey: 'AIzaSyAC8jplOkfLxN5fdnsRe38F0yft1tPMDEc',
+  authDomain: 'jyp-nation-superorganism.firebaseapp.com',
+  projectId: 'jyp-nation-superorganism',
+  storageBucket: 'jyp-nation-superorganism.firebasestorage.app',
+  messagingSenderId: '650463573874',
+  appId: '1:650463573874:web:42423ecbe4a4eff1954feb',
+  measurementId: 'G-6R0HD8KV24',
+};
 
-const app = initializeApp({
-  ...firebaseConfig,
-  authDomain: resolveAuthDomain(firebaseConfig.authDomain),
-});
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -85,7 +76,9 @@ export async function testConnection(): Promise<boolean> {
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+      console.warn(
+        'Firestore is unreachable for project "jyp-nation-superorganism". Make sure Cloud Firestore is created and enabled in the Firebase Console.'
+      );
     }
     return false;
   }
